@@ -1,0 +1,384 @@
+extends CanvasLayer
+
+#NOTE FOR MULTIPLAYER PLAYERS YOU WILL HAVE TO DUPLICATE MATERIALS!!!!
+const PLAY := "res://Scenes/UI/Menus/Play/play.tscn"
+const MENU := "res://Scenes/UI/Menus/MainMenu/main_menu.tscn"
+#region Color vars
+@onready var colors: VBoxContainer = $MC/Vbox/Hbox/Mid/Colors
+var charColor : Color = Color(1.0, 1.0, 1.0, 1.0)
+var topColor : Color = Color(1.0, 1.0, 1.0, 1.0)
+var pantsColor : Color = Color(1.0, 1.0, 1.0, 1.0)
+var isCharColor := false
+var isTopColor := false
+var isPantColor := false
+@onready var red: HSlider = $MC/Vbox/Hbox/Mid/Colors/Red
+@onready var green: HSlider = $MC/Vbox/Hbox/Mid/Colors/Green
+@onready var blue: HSlider = $MC/Vbox/Hbox/Mid/Colors/Blue
+@onready var c_color: Button = $MC/Vbox/Hbox/Mid/Hbox/CColor/CColor
+@onready var t_color: Button = $MC/Vbox/Hbox/Mid/Hbox/TColor/TColor
+@onready var p_color: Button = $MC/Vbox/Hbox/Mid/Hbox/PColor/Pcolor
+var pantsMat = preload("res://Assets/Materials/Outfits/PantsMaterial.tres")
+var topMat = preload("res://Assets/Materials/Outfits/topMaterial.tres")
+#endregion
+
+@onready var stickman: MeshInstance3D = $Character/root/Skeleton3D/Stickman
+@onready var skeleton_3d: Skeleton3D = $Character/root/Skeleton3D
+var redVal := 255.0
+var greenVal := 255.0
+var blueVal := 255.0
+
+var cusIndex := 0
+var hatIndex := 0
+var glaIndex := 0
+var savIndex := 0
+var topIndex := 0
+var gloIndex := 0
+var panIndex := 0
+var shoIndex := 0
+
+@onready var custom: Node3D = $Character/root/Skeleton3D/Outfit/Custom
+@onready var hat: Node3D = $Character/root/Skeleton3D/Outfit/Hat
+@onready var glasses: Node3D = $Character/root/Skeleton3D/Outfit/Glasses
+@onready var top: Node3D = $Character/root/Skeleton3D/Outfit/Top
+@onready var gloves: Node3D = $Character/root/Skeleton3D/Outfit/Gloves
+@onready var pants: Node3D = $Character/root/Skeleton3D/Outfit/Pants
+@onready var shoes: Node3D = $Character/root/Skeleton3D/Outfit/Shoes
+
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	getOutfit(GameManager.saves[str(savIndex)])
+
+
+func setColor(type: String = "na") -> void:
+	if isCharColor == true or type == "c":
+		var color = Color(redVal / 255.0, greenVal / 255.0, blueVal / 255.0, 1.0)
+		var mat = stickman.mesh.surface_get_material(0)
+		mat.duplicate(true)
+		mat.albedo_color = color
+		stickman.mesh.surface_set_material(0, mat)
+		c_color.get_theme_stylebox("normal").bg_color = color
+		saveColor("c")
+	elif isTopColor == true or type == "t":
+		var color = Color(redVal / 255.0, greenVal / 255.0, blueVal / 255.0, 1.0)
+		var mat = topMat
+		mat.albedo_color = color
+		for child in top.get_children():
+			child.mesh.surface_set_material(0, mat)
+		t_color.get_theme_stylebox("normal").bg_color = color
+		saveColor("t")
+	elif isPantColor == true or type == "p":
+		var color = Color(redVal / 255.0, greenVal / 255.0, blueVal / 255.0, 1.0)
+		var mat = pantsMat
+		mat.albedo_color = color
+		for child in pants.get_children():
+			child.mesh.surface_set_material(0, mat)
+		p_color.get_theme_stylebox("normal").bg_color = color
+		saveColor("p")
+
+func _on_red_value_changed(value: float) -> void:
+	redVal = value
+	setColor()
+
+
+func _on_green_value_changed(value: float) -> void:
+	greenVal = value
+	setColor()
+
+func _on_blue_value_changed(value: float) -> void:
+	blueVal = value
+	setColor()
+
+func saveColor(type: String) -> void:
+	var save = GameManager.saves[str(savIndex)]
+	match type:
+		"c":
+			save["c_color_r"] = redVal / 255.0
+			save["c_color_g"] = greenVal / 255.0
+			save["c_color_b"] = blueVal / 255.0
+		"t":
+			save["t_color_r"] = redVal / 255.0
+			save["t_color_g"] = greenVal / 255.0
+			save["t_color_b"] = blueVal / 255.0
+		"p":
+			save["p_color_r"] = redVal / 255.0
+			save["p_color_g"] = greenVal / 255.0
+			save["p_color_b"] = blueVal / 255.0
+
+func saveOutfit() -> void:
+	var save = GameManager.saves[str(savIndex)]
+	save["custom"] = cusIndex
+	save["hat"] = hatIndex
+	save["glasses"] = glaIndex
+	save["top"] = topIndex
+	save["gloves"] = gloIndex
+	save["pants"] = panIndex
+	save["shoes"] = shoIndex
+
+func getOutfit(save: Dictionary) -> void:
+	#setMesh(custom, GameManager.custom[str(save["custom"])])
+	cusIndex = save["custom"]
+	hatIndex = save["hat"]
+	glaIndex = save["glasses"]
+	topIndex = save["top"]
+	gloIndex = save["gloves"]
+	shoIndex = save["shoes"]
+	panIndex = save["pants"]
+	setMesh(custom, GameManager.customArrUnlocked[save["custom"]])
+	setMesh(hat, GameManager.hats[save["hat"]])
+	setMesh(glasses, GameManager.glasses[save["glasses"]])
+	setMesh(top, GameManager.tops[save["top"]])
+	setMesh(gloves, GameManager.gloves[save["gloves"]])
+	setMesh(pants, GameManager.pants[save["pants"]])
+	setMesh(shoes, GameManager.shoes[save["shoes"]])
+	getColorFromSave(save["c_color_r"], save["c_color_g"], save["c_color_b"])
+	setColor("c")
+	getColorFromSave(save["t_color_r"], save["t_color_g"], save["t_color_b"])
+	setColor("t")
+	getColorFromSave(save["p_color_r"], save["p_color_g"], save["p_color_b"])
+	setColor("p")
+	setLabels()
+
+func getColorFromSave(r: float, g: float, b: float) -> void:
+	redVal = r * 255.0
+	greenVal = g * 255.0
+	blueVal = b * 255.0
+
+func setLabels() -> void:
+	$MC/Vbox/Hbox/Left/Custom/Hbox/Label.text = str(cusIndex)
+	$MC/Vbox/Hbox/Left/Hat/Hbox/Label.text = str(hatIndex)
+	$MC/Vbox/Hbox/Left/Glasses/Hbox/Label.text = str(glaIndex)
+	$MC/Vbox/Hbox/Left/Saves/Hbox/Label.text = str(savIndex)
+	$MC/Vbox/Hbox/Right/Top/Hbox/Label.text = str(topIndex)
+	$MC/Vbox/Hbox/Right/Gloves/Hbox/Label.text = str(gloIndex)
+	$MC/Vbox/Hbox/Right/Pants/Hbox/Label .text = str(panIndex)
+	$MC/Vbox/Hbox/Right/Shoes/Hbox/Label.text = str(shoIndex)
+
+func setMesh(type: Node3D, outfit) -> void:
+	for child in type.get_children():
+		child.queue_free()
+	if typeof(outfit) == TYPE_STRING:
+		return
+	var mesh = outfit.duplicate(true)
+	mesh.set_skeleton_path(skeleton_3d.get_path())
+	type.add_child(mesh)
+	saveOutfit()
+
+
+
+#region button logic
+func _on_left_pressed_top() -> void:
+	if topIndex <= 0:
+		topIndex = GameManager.tops.size() - 1
+	else:
+		topIndex -= 1
+	setMesh(top, GameManager.tops[topIndex])
+	var string = str(topIndex)
+	$MC/Vbox/Hbox/Right/Top/Hbox/Label.text = string
+
+func _on_right_pressed_top() -> void:
+	if topIndex >= GameManager.tops.size() - 1:
+		topIndex = 0
+	else:
+		topIndex += 1
+	setMesh(top, GameManager.tops[topIndex])
+	var string = str(topIndex)
+	$MC/Vbox/Hbox/Right/Top/Hbox/Label.text = string
+	
+
+
+func _on_left_pressed_cus() -> void:
+	if cusIndex <= 0:
+		cusIndex = GameManager.customArrUnlocked.size() - 1
+	else:
+		cusIndex -= 1
+	setMesh(custom, GameManager.customArrUnlocked[cusIndex])
+	$MC/Vbox/Hbox/Left/Custom/Hbox/Label.text = str(cusIndex)
+
+
+
+func _on_right_pressed_cus() -> void:
+	if cusIndex >= GameManager.customArrUnlocked.size() - 1:
+		cusIndex = 0
+	else:
+		cusIndex += 1
+	setMesh(custom, GameManager.customArrUnlocked[cusIndex])
+	$MC/Vbox/Hbox/Left/Custom/Hbox/Label.text = str(cusIndex)
+	
+
+func _on_left_pressed_hat() -> void:
+	if hatIndex <= 0:
+		hatIndex = GameManager.hats.size() - 1
+	else:
+		hatIndex -= 1
+	setMesh(hat, GameManager.hats[hatIndex])
+	var string = str(hatIndex)
+	$MC/Vbox/Hbox/Left/Hat/Hbox/Label.text = string
+
+
+func _on_right_pressed_hat() -> void:
+	if hatIndex >= GameManager.hats.size() - 1:
+		hatIndex = 0
+	else:
+		hatIndex += 1
+	setMesh(hat, GameManager.hats[hatIndex])
+	var string = str(hatIndex)
+	$MC/Vbox/Hbox/Left/Hat/Hbox/Label.text = string
+
+
+func _on_left_pressed_fac() -> void:
+	if savIndex <= 0:
+		savIndex = GameManager.saves.size() - 1
+	else:
+		savIndex -= 1
+	getOutfit(GameManager.saves[str(savIndex)])
+	var string = str(savIndex)
+	$MC/Vbox/Hbox/Left/Saves/Hbox/Label.text = string
+
+
+func _on_right_pressed_fac() -> void:
+	if savIndex >= GameManager.saves.size() - 1:
+		savIndex = 0
+	else:
+		savIndex += 1
+	getOutfit(GameManager.saves[str(savIndex)])
+	var string = str(savIndex)
+	$MC/Vbox/Hbox/Left/Saves/Hbox/Label.text = string
+
+
+func _on_left_pressed_gla() -> void:
+	if glaIndex <= 0:
+		glaIndex = GameManager.glasses.size() - 1
+	else:
+		glaIndex -= 1
+	setMesh(glasses, GameManager.glasses[glaIndex])
+	var string = str(glaIndex)
+	$MC/Vbox/Hbox/Left/Glasses/Hbox/Label.text = string
+
+
+func _on_right_pressed_gla() -> void:
+	if glaIndex >= GameManager.glasses.size() - 1:
+		glaIndex = 0
+	else:
+		glaIndex += 1
+	setMesh(glasses, GameManager.glasses[glaIndex])
+	var string = str(glaIndex)
+	$MC/Vbox/Hbox/Left/Glasses/Hbox/Label.text = string
+
+
+func _on_left_pressed_glo() -> void:
+	if gloIndex <= 0:
+		gloIndex = GameManager.gloves.size() - 1
+	else:
+		gloIndex -= 1
+	setMesh(gloves, GameManager.gloves[gloIndex])
+	var string = str(gloIndex)
+	$MC/Vbox/Hbox/Right/Gloves/Hbox/Label.text = string
+
+
+func _on_right_pressed_glo() -> void:
+	if gloIndex >= GameManager.gloves.size() - 1:
+		gloIndex = 0
+	else:
+		gloIndex += 1
+	setMesh(gloves, GameManager.gloves[gloIndex])
+	var string = str(gloIndex)
+	$MC/Vbox/Hbox/Right/Gloves/Hbox/Label.text = string
+
+
+func _on_left_pressed_pan() -> void:
+	if panIndex <= 0:
+		panIndex = GameManager.pants.size() - 1
+	else:
+		panIndex -= 1
+	setMesh(pants, GameManager.pants[panIndex])
+	var string = str(panIndex)
+	$MC/Vbox/Hbox/Right/Pants/Hbox/Label.text = string
+
+
+func _on_right_pressed_pan() -> void:
+	if panIndex >= GameManager.pants.size() - 1:
+		panIndex = 0
+	else:
+		panIndex += 1
+	setMesh(pants, GameManager.pants[panIndex])
+	var string = str(panIndex)
+	$MC/Vbox/Hbox/Right/Pants/Hbox/Label.text = string
+
+
+func _on_left_pressed_sho() -> void:
+	if shoIndex <= 0:
+		shoIndex = GameManager.shoes.size() - 1
+	else:
+		shoIndex -= 1
+	setMesh(shoes, GameManager.shoes[shoIndex])
+	var string = str(shoIndex)
+	$MC/Vbox/Hbox/Right/Shoes/Hbox/Label.text = string
+
+
+func _on_right_pressed_sho() -> void:
+	if shoIndex >= GameManager.shoes.size() - 1:
+		shoIndex = 0
+	else:
+		shoIndex += 1
+	setMesh(shoes, GameManager.shoes[shoIndex])
+	var string = str(shoIndex)
+	$MC/Vbox/Hbox/Right/Shoes/Hbox/Label.text = string
+	
+#endregion
+
+func showColorPicker(type: String) -> void:
+	colors.show()
+	match type:
+		"Char":
+			var color : Color = c_color.get_theme_stylebox("normal").bg_color
+			red.value = color.r * 255.0
+			green.value = color.g * 255.0
+			blue.value = color.b * 255.0
+			isCharColor = true
+		"Top":
+			var color : Color = t_color.get_theme_stylebox("normal").bg_color
+			red.value = color.r * 255.0
+			green.value = color.g * 255.0
+			blue.value = color.b * 255.0
+			isTopColor = true
+		"Pants":
+			var color : Color = p_color.get_theme_stylebox("normal").bg_color
+			red.value = color.r * 255.0
+			green.value = color.g * 255.0
+			blue.value = color.b * 255.0
+			isPantColor = true
+
+func _on_c_color_pressed() -> void:
+	showColorPicker("Char")
+	t_color.disabled = true
+	p_color.disabled = true
+
+func _on_t_color_pressed() -> void:
+	showColorPicker("Top")
+	c_color.disabled = true
+	p_color.disabled = true
+
+func _on_pcolor_pressed() -> void:
+	showColorPicker("Pants")
+	c_color.disabled = true
+	t_color.disabled = true
+
+func _on_accept_pressed() -> void:
+	c_color.disabled = false
+	t_color.disabled = false
+	p_color.disabled = false
+	isCharColor = false
+	isTopColor = false
+	isPantColor = false
+	colors.hide()
+
+
+func _on_continue_pressed() -> void:
+	Global.save()
+	GameManager.playerOutfit = GameManager.saves[str(savIndex)]
+	get_tree().change_scene_to_file(PLAY)
+
+
+func _on_exit_pressed() -> void:
+	Global.save()
+	get_tree().change_scene_to_file(MENU)
